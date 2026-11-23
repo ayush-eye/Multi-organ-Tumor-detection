@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ORGANS } from '../config/organs';
 import StatusBadge from '../components/StatusBadge';
-import api from '../lib/api';
+import axios from 'axios';
 import toast from 'react-hot-toast';
 
 export default function ModelsPage() {
@@ -10,7 +10,7 @@ export default function ModelsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/api/status')
+    axios.get('/api/status')
       .then((res) => {
         if (res.data?.models) {
           setModelStatus(res.data.models);

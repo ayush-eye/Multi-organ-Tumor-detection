@@ -88,12 +88,7 @@ app = Flask(
     static_folder=str(BACKEND_DIR / "static"),
     template_folder=str(BACKEND_DIR / "templates"),
 )
-FRONTEND_ORIGINS = [
-    origin.strip().rstrip("/")
-    for origin in os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173").split(",")
-    if origin.strip()
-]
-CORS(app, resources={r"/*": {"origins": FRONTEND_ORIGINS}})
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 # Limit upload size to 16 MB
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
