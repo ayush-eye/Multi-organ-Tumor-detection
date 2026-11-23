@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrganSelector from '../components/OrganSelector';
-import axios from 'axios';
+import api from '../lib/api';
 
 const DashboardPage = () => {
   const navigate = useNavigate();
@@ -10,7 +10,7 @@ const DashboardPage = () => {
 
   useEffect(() => {
     // Fetch live model statuses from backend
-    axios.get('/api/status')
+    api.get('/api/status')
       .then((res) => {
         if (res.data && res.data.models) {
           setModelStatuses(res.data.models);

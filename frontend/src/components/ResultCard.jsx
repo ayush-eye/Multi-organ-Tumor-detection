@@ -2,7 +2,7 @@ import React from 'react';
 import ConfidenceMeter from './ConfidenceMeter';
 import HeatmapView from './HeatmapView';
 import MedicalDisclaimer from './MedicalDisclaimer';
-import axios from 'axios';
+import api from '../lib/api';
 import toast from 'react-hot-toast';
 
 /**
@@ -201,7 +201,7 @@ export default function ResultCard({
               formData.append('file', file);
               formData.append('organ', organId);
 
-              const res = await axios.post('/report', formData, {
+              const res = await api.post('/report', formData, {
                 responseType: 'blob',
                 headers: { 'Content-Type': 'multipart/form-data' },
               });
