@@ -127,10 +127,14 @@ def home():
 
 @app.route("/<path:path>", methods=["GET"])
 def serve_react(path):
-    """Serve React static files from frontend/dist/."""
+    """Serve React static files from frontend/dist/, with SPA fallback."""
     react_dist = ROOT / "frontend" / "dist"
-    if react_dist.exists() and (react_dist / path).exists():
-        return send_from_directory(str(react_dist), path)
+    if react_dist.exists():
+        target = react_dist / path
+        if target.is_file():
+            return send_from_directory(str(react_dist), path)
+        # Unknown path -> hand off to the React router (client-side routes).
+        return send_from_directory(str(react_dist), "index.html")
     return render_template("index.html")
 
 

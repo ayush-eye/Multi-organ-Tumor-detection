@@ -101,6 +101,7 @@ pnpm-debug.log
 # Scratch
 /scratch/
 
-# Ignore frontend build output
-/frontend/dist/
+# Frontend build output is committed on purpose so the backend can serve it
+!/frontend/dist/
+!/frontend/dist/**
 /frontend/.vite/
