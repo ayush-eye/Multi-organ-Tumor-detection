@@ -42,7 +42,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(BACKEND_DIR))
 
 from utils.preprocess import preprocess_from_bytes
-from model.quantum import get_circuit_info
 from backend.organ_config import ORGAN_REGISTRY, get_organ_config
 from backend.modules.organ_manager import (
     get_hybrid_model,
@@ -88,7 +87,8 @@ app = Flask(
     static_folder=str(BACKEND_DIR / "static"),
     template_folder=str(BACKEND_DIR / "templates"),
 )
-CORS(app, resources={r"/*": {"origins": "*"}})
+_allowed = os.environ.get("ALLOWED_ORIGINS", "*")
+CORS(app, resources={r"/*": {"origins": _allowed.split(",") if _allowed != "*" else "*"}})
 
 # Limit upload size to 16 MB
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
@@ -137,19 +137,20 @@ def serve_react(path):
 @app.route("/health", methods=["GET"])
 def health():
     """Heartbeat endpoint for container health checks."""
-    from pathlib import Path as _Path
     from backend.modules.organ_manager import _resolve_checkpoint_path
-    CKPT = _Path(__file__).parent.parent / "checkpoints"
-    MODELS_DIR = _Path(__file__).parent.parent / "models"
+    from backend.modules.remote_predict import is_remote_enabled, get_predict_api_base
+    remote = is_remote_enabled()
     models_present = {}
     for organ_id, cfg in ORGAN_REGISTRY.items():
-        models_present[organ_id] = _resolve_checkpoint_path(cfg, organ_id).exists()
+        models_present[organ_id] = remote or _resolve_checkpoint_path(cfg, organ_id).exists()
 
     return jsonify({
         "status": "ok",
         "device": DEVICE,
+        "prediction_source": "remote-api" if remote else "local",
+        "predict_api_base": get_predict_api_base() or None,
         "brain_hybrid_loaded":    models_present.get("brain", False),
-        "brain_classical_loaded": (CKPT / "best_classical_cnn.pth").exists(),
+        "brain_classical_loaded": False,
         "models_present": models_present,
         "supported_organs": list(ORGAN_REGISTRY.keys()),
         "database": db_status(),
@@ -364,7 +365,7 @@ def analyze_organ():
                     "raw_prob":            round(result["probability"], 4),
                     "class_probabilities": result.get("class_probabilities", {}),
                     "model":               config.get("architecture", f"{config['display_name']} Model"),
-                    "framework":           result.get("framework", "pytorch"),
+                    "framework":           result.get("framework", "tensorflow"),
                     "image_filename":      file.filename,
                 },
                 image_file_id=image_file_id,
@@ -380,7 +381,7 @@ def analyze_organ():
             "gradcam":             gradcam_b64,
             "model":               config.get("architecture", f"{config['display_name']} Model"),
             "organ":               organ_id,
-            "framework":           result.get("framework", "pytorch"),
+            "framework":           result.get("framework", "tensorflow"),
             "analysis_id":         analysis_id,
         })
 
@@ -440,7 +441,7 @@ def predict():
             "gradcam":             gradcam_b64,
             "model":               result.get("organ_config", {}).get("architecture", f"{config['display_name']} Model"),
             "organ":               organ_id,
-            "framework":           result.get("framework", "pytorch"),
+            "framework":           result.get("framework", "tensorflow"),
         })
 
     except ModelNotAvailableError as e:
@@ -476,6 +477,10 @@ def compare():
         return jsonify({"error": "Invalid file type."}), 400
 
     organ_cfg = get_organ_config(organ_id) or ORGAN_REGISTRY["brain"]
+    if "model_comparison" not in organ_cfg.get("available_tasks", []):
+        return jsonify({
+            "error": f"Model comparison is unavailable for {organ_cfg['display_name']}; only its saved Keras model is configured."
+        }), 400
 
     try:
         img_bytes  = file.read()
@@ -607,7 +612,7 @@ def generate_image_report():
         pdf.set_text_color(180, 180, 200)
         pdf.set_y(17)
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        pdf.cell(0, 5, f"Generated: {now}  |  Modality: {organ_cfg['modality']}  |  Hybrid Quantum-Classical Model", align="C")
+        pdf.cell(0, 5, f"Generated: {now}  |  Modality: {organ_cfg['modality']}  |  {organ_cfg['architecture']}", align="C")
         pdf.ln(18)
 
         # Patient image
@@ -657,29 +662,19 @@ def generate_image_report():
         pdf.cell(35, 8, "Raw Prob", fill=True, border=1, align="C")
         pdf.ln(8)
 
-        conf_row("Hybrid Quantum-Classical", h_label, h_conf, h_prob)
-        conf_row("Classical CNN", c_label, c_conf, c_prob)
+        conf_row("Saved Keras model", h_label, h_conf, h_prob)
+        if not is_multi_or_tf:
+            conf_row("Classical CNN", c_label, c_conf, c_prob)
         pdf.ln(6)
 
         # Model architecture summary
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(30, 41, 59)
         pdf.cell(0, 8, "Model Architecture", ln=True)
-        if is_multi_or_tf:
-            arch_text = (
-                f"The model processes the {organ_cfg['modality']} image through a MobileNetV2/CNN "
-                "architecture pretrained on ImageNet. The network extracts deep features which are "
-                "passed through fully connected classification layers with batch normalization and "
-                "dropout regularization to produce multi-class predictions."
-            )
-        else:
-            arch_text = (
-                f"The Hybrid Quantum-Classical model processes the {organ_cfg['modality']} scan through a pretrained "
-                "ResNet-18 CNN to extract 128-dimensional features. These are compressed "
-                "through an MLP to 8 values, which are fed into a 4-qubit variational "
-                "quantum circuit using dense angle embedding (RY+RX) and "
-                "StronglyEntanglingLayers. The quantum output drives the final classifier."
-            )
+        arch_text = (
+            f"{organ_cfg['architecture']}. The model processes the {organ_cfg['modality']} image "
+            f"and returns class probabilities for {len(organ_cfg['classes'])} categories."
+        )
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(70, 80, 100)
         pdf.set_x(15)
@@ -723,8 +718,19 @@ def generate_image_report():
 
 @app.route("/circuit", methods=["GET"])
 def circuit_info():
-    """Return quantum circuit metadata."""
-    return jsonify(get_circuit_info())
+    """Return quantum layer metadata from the saved brain Keras model."""
+    brain_config = ORGAN_REGISTRY["brain"]
+    return jsonify({
+        "organ": "brain",
+        "framework": "TensorFlow / Keras + PennyLane",
+        "model_path_hint": brain_config["model_path_hint"],
+        "n_qubits": 6,
+        "n_layers": 3,
+        "input_features": 6,
+        "trainable_params": 54,
+        "embedding": "AngleEmbedding",
+        "measurement": "Pauli-Z expectation values",
+    })
 
 
 # ──────────────────────────────────────────────────────────────────────────────

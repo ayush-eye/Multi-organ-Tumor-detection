@@ -21,7 +21,7 @@ pennylane>=0.36.0
 pennylane-lightning>=0.36.0
 
 # --- Computer Vision & Image Processing ---
-opencv-python>=4.9.0.80
+opencv-python-headless>=4.9.0.80
 Pillow>=10.2.0
 
 # --- Scientific Computing & Analytics ---
@@ -42,3 +42,6 @@ requests>=2.31.0
 # --- Database (MongoDB + GridFS) & Auth Tokens ---
 pymongo>=4.6.0
 itsdangerous>=2.1.2
+
+# --- Production WSGI Server (Render / gunicorn) ---
+gunicorn>=21.2.0

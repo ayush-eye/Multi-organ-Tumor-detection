@@ -3,11 +3,11 @@ Multi-Organ Model Manager & Prediction Engine
 =============================================
 Provides model loading, caching, inference, and prediction
 for all five supported organ modalities:
-  1. Brain  (PyTorch Hybrid Quantum-Classical ResNet18 + VQC)
-  2. Lung   (TensorFlow/Keras Custom CNN 6-class)
-  3. Breast (PyTorch Hybrid Quantum-Classical ResNet18 + VQC)
-  4. Liver  (TensorFlow/Keras MobileNetV2 5-class)
-  5. Skin   (TensorFlow/Keras Deep CNN 11-class)
+  1. Brain  (Keras ResNet-18 + PennyLane VQC, 2-class)
+  2. Lung   (Keras CNN, 6-class)
+  3. Breast (Keras MobileNetV2, 3-class)
+  4. Liver  (Keras MobileNetV2, 5-class)
+  5. Skin   (Keras ResNet-18, 11-class)
 
 Models are dynamically loaded on-demand and cached in memory.
 If a model's trained weights file is not yet present on disk,
@@ -25,6 +25,11 @@ import base64
 from backend.organ_config import ORGAN_REGISTRY, get_organ_config
 from backend.modules.brain.model.hybrid import HybridModel, load_model
 from backend.modules.brain.model.cnn import ClassicalCNNClassifier
+from backend.modules.remote_predict import (
+    is_remote_enabled,
+    predict_organ_remote,
+    RemotePredictError,
+)
 
 ROOT           = Path(__file__).parent.parent.parent.resolve()
 BACKEND_DIR    = ROOT / "backend"
@@ -35,14 +40,13 @@ DEVICE         = "cuda" if torch.cuda.is_available() else "cpu"
 _HYBRID_MODELS    = {}
 _CLASSICAL_MODELS = {}
 _KERAS_MODELS     = {}
-_PYTORCH_MODELS   = {}
 
 ORGAN_CHECKPOINT_CANDIDATES = {
-    "brain": ["best_hybrid_quantum_brain.pth", "best_hybrid_quantum.pth"],
-    "lung": ["best_classical_cnn_lung.keras", "best_hybrid_lung.pth"],
-    "breast": ["BUSI_MobileNetV2_Model.pth", "best_hybrid_breast.pth"],
-    "liver": ["mobilenetv2_liver_final.keras", "mobilenetv2_liver_final_patched.keras"],
-    "skin": ["skin_disease_ResNet18_11_classes.keras", "skin_disease_CNN_11_classes_zipped.keras"],
+    "brain": ["hq2cl_brain_tumor_final.keras"],
+    "lung": ["best_classical_cnn_lung.keras"],
+    "breast": ["BUSI_MobileNetV2_Model.keras"],
+    "liver": ["mobilenetv2_liver_final.keras"],
+    "skin": ["skin_disease_ResNet18_11_classes.keras"],
 }
 
 
@@ -142,29 +146,6 @@ def get_hybrid_model(organ_id: str = "brain") -> HybridModel:
     return model
 
 
-def get_breast_model() -> torch.nn.Module:
-    """Load MobileNetV2 model for Breast Ultrasound tumor classification."""
-    global _PYTORCH_MODELS
-    if "breast" in _PYTORCH_MODELS and _PYTORCH_MODELS["breast"] is not None:
-        return _PYTORCH_MODELS["breast"]
-
-    organ_cfg = get_organ_config("breast")
-    ckpt_path = _resolve_checkpoint_path(organ_cfg, "breast")
-    _check_checkpoint("breast", ckpt_path, model_kind="PyTorch MobileNetV2")
-
-    import torchvision.models as models
-    model = models.mobilenet_v2(weights=None)
-    model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, 3)
-    checkpoint = torch.load(str(ckpt_path), map_location=DEVICE, weights_only=False)
-    state_dict = checkpoint["model_state_dict"] if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint else checkpoint
-    model.load_state_dict(state_dict)
-    model.to(DEVICE)
-    model.eval()
-    print(f"[Breast] MobileNetV2 model loaded from {ckpt_path}")
-    _PYTORCH_MODELS["breast"] = model
-    return model
-
-
 def get_classical_model(organ_id: str = "brain") -> ClassicalCNNClassifier:
     """
     Load (or return cached) Classical CNN model for the specified organ.
@@ -191,7 +172,7 @@ def get_classical_model(organ_id: str = "brain") -> ClassicalCNNClassifier:
 
 
 def _clean_keras_quantization_config(keras_path: Path) -> Path:
-    """Strip quantization_config from config.json inside .keras zip to prevent deserialization error."""
+    """Remove newer Keras config fields unsupported by the installed runtime."""
     import zipfile, json
     cache_dir = ROOT / "cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -206,9 +187,19 @@ def _clean_keras_quantization_config(keras_path: Path) -> Path:
     try:
         with zipfile.ZipFile(keras_path, 'r') as zin:
             cfg = json.loads(zin.read('config.json').decode('utf-8'))
+            unsupported_fields = {
+                'quantization_config',
+                'input_axes',
+                'output_axes',
+                'renorm',
+                'renorm_clipping',
+                'renorm_momentum',
+            }
+
             def clean(obj):
                 if isinstance(obj, dict):
-                    obj.pop('quantization_config', None)
+                    for key in unsupported_fields:
+                        obj.pop(key, None)
                     for v in obj.values():
                         clean(v)
                 elif isinstance(obj, list):
@@ -228,6 +219,71 @@ def _clean_keras_quantization_config(keras_path: Path) -> Path:
         return keras_path
 
 
+def _get_brain_quantum_layer(tf):
+    """Recreate the custom layer stored in the Brain Keras archive."""
+    import pennylane as qml
+
+    @tf.keras.utils.register_keras_serializable(
+        package="HQ2CL",
+        name="PennyLaneQuantumLayer",
+    )
+    class PennyLaneQuantumLayer(tf.keras.layers.Layer):
+        def __init__(self, n_qubits=6, n_layers=3, **kwargs):
+            super().__init__(**kwargs)
+            self.n_qubits = n_qubits
+            self.n_layers = n_layers
+            device = qml.device("default.qubit", wires=n_qubits)
+
+            @qml.qnode(device, interface="tf", diff_method="backprop")
+            def circuit(features, weights):
+                qml.AngleEmbedding(features, wires=range(n_qubits))
+                qml.StronglyEntanglingLayers(weights, wires=range(n_qubits))
+                return [qml.expval(qml.PauliZ(wire)) for wire in range(n_qubits)]
+
+            self._circuit = circuit
+
+        def build(self, input_shape):
+            self.quantum_weights = self.add_weight(
+                name="quantum_weights",
+                shape=(self.n_layers, self.n_qubits, 3),
+                initializer="random_uniform",
+                trainable=True,
+            )
+            super().build(input_shape)
+
+        def compute_output_shape(self, input_shape):
+            return (input_shape[0], self.n_qubits)
+
+        def call(self, inputs):
+            inputs = tf.convert_to_tensor(inputs)
+
+            def evaluate_one(features):
+                measurements = self._circuit(
+                    features,
+                    tf.convert_to_tensor(self.quantum_weights),
+                )
+                return tf.cast(tf.stack(measurements), tf.float32)
+
+            return tf.map_fn(
+                evaluate_one,
+                inputs,
+                fn_output_signature=tf.TensorSpec(
+                    shape=(self.n_qubits,),
+                    dtype=tf.float32,
+                ),
+            )
+
+        def get_config(self):
+            config = super().get_config()
+            config.update({
+                "n_qubits": self.n_qubits,
+                "n_layers": self.n_layers,
+            })
+            return config
+
+    return PennyLaneQuantumLayer
+
+
 def get_keras_model(organ_id: str, ckpt_path: Path):
     """
     Load (or return cached) TensorFlow/Keras model.
@@ -243,19 +299,29 @@ def get_keras_model(organ_id: str, ckpt_path: Path):
 
     try:
         import tensorflow as tf
-        load_target = ckpt_path
-        try:
-            model = tf.keras.models.load_model(str(load_target), compile=False)
-        except Exception as load_err:
-            err_str = str(load_err)
-            if "quantization_config" in err_str or "could not be deserialized properly" in err_str:
-                print(f"[Keras] Applying quantization_config patch for {organ_id}...")
-                patched_file = _clean_keras_quantization_config(ckpt_path)
-                model = tf.keras.models.load_model(str(patched_file), compile=False)
-            else:
-                raise load_err
+        custom_objects = {}
+        if organ_id == "brain":
+            quantum_layer = _get_brain_quantum_layer(tf)
+            custom_objects = {
+                "PennyLaneQuantumLayer": quantum_layer,
+                "HQ2CL>PennyLaneQuantumLayer": quantum_layer,
+            }
 
-        print(f"[Keras] Model loaded for {organ_id} from {load_target}")
+        try:
+            model = tf.keras.models.load_model(
+                str(ckpt_path),
+                compile=False,
+                custom_objects=custom_objects,
+            )
+        except Exception:
+            patched_file = _clean_keras_quantization_config(ckpt_path)
+            model = tf.keras.models.load_model(
+                str(patched_file),
+                compile=False,
+                custom_objects=custom_objects,
+            )
+
+        print(f"[Keras] Model loaded for {organ_id} from {ckpt_path}")
         _KERAS_MODELS[organ_id] = model
         return model
     except Exception as e:
@@ -314,12 +380,15 @@ def get_model_status() -> dict:
     """
     Check the presence of model checkpoints for all five organs.
     Returns structured information for the /api/status endpoint.
+    When remote prediction is enabled, every organ is reported available
+    because inference is delegated to the hosted prediction API.
     """
+    remote = is_remote_enabled()
     status_map = {}
     for organ_id, cfg in ORGAN_REGISTRY.items():
-        framework = cfg.get("framework", "pytorch")
+        framework = cfg.get("framework", "tensorflow")
         path = _resolve_checkpoint_path(cfg, organ_id)
-        is_available = path.exists()
+        is_available = remote or path.exists()
 
         classical_available = False
         if framework != "tensorflow" and "classical_checkpoint" in cfg:
@@ -335,6 +404,7 @@ def get_model_status() -> dict:
             "description": cfg.get("description", ""),
             "available": is_available,
             "classical_available": classical_available,
+            "served_by": "remote-api" if remote else "local",
             "resolved_path": str(path),
             "model_path_hint": cfg.get("model_path_hint", str(path)),
             "classes": cfg["classes"],
@@ -355,18 +425,37 @@ def predict_organ_tumor(organ_id: str, img_tensor: torch.Tensor,
             - class_probabilities: dict of class_name -> float
             - model: underlying model instance
             - organ_config: organ configuration dict
-            - framework: 'pytorch' or 'tensorflow'
+            - framework: 'tensorflow'
             - organ: organ_id
 
     Raises:
         ModelNotAvailableError: If model checkpoint is not found on disk.
     """
     organ_cfg  = get_organ_config(organ_id) or ORGAN_REGISTRY["brain"]
-    framework  = organ_cfg.get("framework", "pytorch")
+    framework  = organ_cfg.get("framework", "tensorflow")
     classes    = organ_cfg["classes"]
 
     # ─────────────────────────────────────────────────────────────
-    # TensorFlow / Keras Pipeline (Liver, Skin)
+    # Remote prediction API (organ-apis).
+    # Used when ORGAN_PREDICT_API_BASE is configured. If the remote
+    # call fails and a local checkpoint exists, fall back to local
+    # inference; otherwise surface a clear error.
+    # ─────────────────────────────────────────────────────────────
+    if img_bytes and is_remote_enabled():
+        try:
+            result = predict_organ_remote(organ_id, img_bytes)
+            result["organ_config"] = organ_cfg
+            return result
+        except RemotePredictError as exc:
+            if not _resolve_checkpoint_path(organ_cfg, organ_id).exists():
+                raise ModelNotAvailableError(
+                    f"Remote prediction API is unavailable and no local model "
+                    f"was found for '{organ_id}': {exc}"
+                )
+            print(f"[Remote] Falling back to local model for {organ_id}: {exc}")
+
+    # ─────────────────────────────────────────────────────────────
+    # TensorFlow / Keras pipeline for all saved organ models.
     # ─────────────────────────────────────────────────────────────
     if framework == "tensorflow":
         ckpt_path = _resolve_checkpoint_path(organ_cfg, organ_id)
@@ -383,11 +472,7 @@ def predict_organ_tumor(organ_id: str, img_tensor: torch.Tensor,
         img = cv2.resize(img, input_shape)
         img = img.astype(np.float32)
 
-        # Preprocessing normalization per model specs
-        if organ_id == "skin":
-            img = img / 255.0
-        # Liver: MobileNetV2 handles internal rescaling [-1, 1]
-        # Lung: Sequential model includes a Keras Rescaling(1/255) layer
+        img /= float(organ_cfg.get("input_divisor", 1.0))
 
         img_batch = np.expand_dims(img, axis=0)
         preds = model.predict(img_batch, verbose=0)[0]
@@ -414,47 +499,7 @@ def predict_organ_tumor(organ_id: str, img_tensor: torch.Tensor,
         }
 
     # ─────────────────────────────────────────────────────────────
-    # PyTorch Breast MobileNetV2 Pipeline (3 Classes)
-    # ─────────────────────────────────────────────────────────────
-    if organ_id == "breast" and organ_cfg.get("architecture_type") == "mobilenet_v2":
-        model = get_breast_model()
-        model.eval()
-
-        if img_tensor.dim() == 3:
-            img_tensor = img_tensor.unsqueeze(0)
-        if img_tensor.shape[1] == 1:
-            img_tensor = img_tensor.repeat(1, 3, 1, 1)
-
-        mean = torch.tensor([0.485, 0.456, 0.406], device=DEVICE).view(1, 3, 1, 1)
-        std  = torch.tensor([0.229, 0.224, 0.225], device=DEVICE).view(1, 3, 1, 1)
-        norm_tensor = (img_tensor.to(DEVICE) - mean) / std
-
-        with torch.no_grad():
-            logits = model(norm_tensor)
-            probs = torch.softmax(logits, dim=1)[0].cpu().numpy()
-
-        pred_idx = int(np.argmax(probs))
-        confidence = float(probs[pred_idx])
-        predicted_class = classes[pred_idx] if pred_idx < len(classes) else str(pred_idx)
-
-        class_probs = {}
-        for idx, cls_name in enumerate(classes):
-            if idx < len(probs):
-                class_probs[cls_name] = round(float(probs[idx]), 4)
-
-        return {
-            "probability":         confidence,
-            "confidence":          confidence,
-            "prediction":          predicted_class,
-            "class_probabilities": class_probs,
-            "model":               model,
-            "organ_config":        organ_cfg,
-            "framework":           "pytorch",
-            "organ":               "breast",
-        }
-
-    # ─────────────────────────────────────────────────────────────
-    # PyTorch Hybrid Quantum-Classical Pipeline (Brain, Lung)
+    # Legacy PyTorch fallback for configurations without a Keras model.
     # ─────────────────────────────────────────────────────────────
     model      = get_hybrid_model(organ_id)   # Raises ModelNotAvailableError if missing
     base_prob  = run_inference(model, img_tensor)
