@@ -3,12 +3,12 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND.onrender.com/api/:path*" },
-    { "source": "/predict", "destination": "https://YOUR-BACKEND.onrender.com/predict" },
-    { "source": "/compare", "destination": "https://YOUR-BACKEND.onrender.com/compare" },
-    { "source": "/health", "destination": "https://YOUR-BACKEND.onrender.com/health" },
-    { "source": "/circuit", "destination": "https://YOUR-BACKEND.onrender.com/circuit" },
-    { "source": "/report", "destination": "https://YOUR-BACKEND.onrender.com/report" },
+    { "source": "/api/:path*", "destination": "https://multi-organ-tumor-detection.onrender.com/api/:path*" },
+    { "source": "/predict", "destination": "https://multi-organ-tumor-detection.onrender.com/predict" },
+    { "source": "/compare", "destination": "https://multi-organ-tumor-detection.onrender.com/compare" },
+    { "source": "/health", "destination": "https://multi-organ-tumor-detection.onrender.com/health" },
+    { "source": "/circuit", "destination": "https://multi-organ-tumor-detection.onrender.com/circuit" },
+    { "source": "/report", "destination": "https://multi-organ-tumor-detection.onrender.com/report" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
