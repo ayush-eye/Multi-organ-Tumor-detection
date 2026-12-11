@@ -2,11 +2,11 @@
  * Centralized Configuration for All Supported Organs in HQ2CL
  * ============================================================
  * Defines the 5 clinical modalities and organ targets:
- *   1. Brain  - MRI (Hybrid Quantum-Classical ResNet-18 + VQC)
- *   2. Lung   - CT (Custom CNN - 6 Histopathology Classes)
- *   3. Breast - Digital Mammography (Hybrid Quantum-Classical ResNet-18 + VQC)
- *   4. Liver  - Abdominal CT (MobileNetV2 Deep CNN - 5 Classes)
- *   5. Skin   - Dermoscopy (Deep CNN - 11 Classes)
+ *   1. Brain  - MRI (Keras ResNet-18 + 6-Qubit PennyLane VQC)
+ *   2. Lung   - Histopathology (Keras CNN - 6 Classes)
+ *   3. Breast - Ultrasound (Keras MobileNetV2 - 3 Classes)
+ *   4. Liver  - CT (Keras MobileNetV2 - 5 Classes)
+ *   5. Skin   - Dermoscopy (Keras ResNet-18 - 11 Classes)
  */
 
 export const ORGANS = {
@@ -17,9 +17,9 @@ export const ORGANS = {
     icon: '🧠',
     color: '#7c3aed',
     status: 'active',
-    framework: 'pytorch',
-    architecture: 'Hybrid ResNet-18 + 4-Qubit VQC',
-    modelPathHint: 'models/brain/best_hybrid_quantum_brain.pth',
+    framework: 'tensorflow',
+    architecture: 'Keras ResNet-18 + 6-Qubit PennyLane VQC (2 Classes)',
+    modelPathHint: 'models/brain/hq2cl_brain_tumor_final.keras',
     classes: ['No Tumor', 'Tumor'],
     description: 'Binary detection of intracranial neoplasms from axial T1/T2/FLAIR magnetic resonance imaging.',
     sampleScanType: 'Axial T1/T2 MRI',
@@ -28,12 +28,12 @@ export const ORGANS = {
   lung: {
     id: 'lung',
     name: 'Lung Cancer',
-    modality: 'CT',
+    modality: 'Histopathology',
     icon: '🫁',
     color: '#06b6d4',
     status: 'active',
     framework: 'tensorflow',
-    architecture: 'Custom CNN (6 Classes)',
+    architecture: 'Keras CNN (6 Classes)',
     modelPathHint: 'models/lung/best_classical_cnn_lung.keras',
     classes: [
       'Adenocarcinoma',
@@ -44,7 +44,7 @@ export const ORGANS = {
       'Squamous Cell Carcinoma',
     ],
     description: 'Multi-class histopathology classification into adenocarcinoma, large/small cell carcinoma, squamous cell carcinoma, benign, and normal tissue.',
-    sampleScanType: 'High-Resolution Chest CT / Histopathology',
+    sampleScanType: 'Lung Histopathology Image',
   },
 
   breast: {
@@ -54,11 +54,11 @@ export const ORGANS = {
     icon: '🎗️',
     color: '#ec4899',
     status: 'active',
-    framework: 'pytorch',
-    architecture: 'MobileNetV2 Deep CNN',
-    modelPathHint: 'models/breast/BUSI_MobileNetV2_Model.pth',
+    framework: 'tensorflow',
+    architecture: 'Keras MobileNetV2 (3 Classes)',
+    modelPathHint: 'models/breast/BUSI_MobileNetV2_Model.keras',
     classes: ['Benign', 'Malignant', 'Normal'],
-    description: 'Computer-aided categorization into Benign, Malignant, or Normal tissue from breast ultrasound scans.',
+    description: 'Three-class classification of breast ultrasound images into benign, malignant, or normal.',
     sampleScanType: 'Breast Ultrasound (BUSI)',
   },
 
@@ -70,7 +70,7 @@ export const ORGANS = {
     color: '#f59e0b',
     status: 'active',
     framework: 'tensorflow',
-    architecture: 'MobileNetV2 Deep CNN',
+    architecture: 'Keras MobileNetV2 (5 Classes)',
     modelPathHint: 'models/liver/mobilenetv2_liver_final.keras',
     classes: [
       'Angiosarcoma',
@@ -91,7 +91,7 @@ export const ORGANS = {
     color: '#10b981',
     status: 'active',
     framework: 'tensorflow',
-    architecture: 'ResNet-18 Deep CNN',
+    architecture: 'Keras ResNet-18 (11 Classes)',
     modelPathHint: 'models/skin/skin_disease_ResNet18_11_classes.keras',
     classes: [
       'Eczema',

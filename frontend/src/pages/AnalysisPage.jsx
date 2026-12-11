@@ -105,7 +105,7 @@ const AnalysisPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-10">
-      {loading && <LoadingAnimation />}
+      {loading && <LoadingAnimation organId={selectedOrgan?.id} />}
 
       {/* When no organ is in the route, show OrganSelector */}
       {!organId && (

@@ -7,7 +7,7 @@ export default function AboutPage() {
       <div>
         <h1 className="text-4xl font-extrabold text-white">About HQ2CL</h1>
         <p className="text-slate-400 text-sm mt-1">
-          Hybrid Quantum-Classical Machine Learning Platform for Multi-Organ Tumor Detection
+          Keras Multi-Organ Classification with a PennyLane Brain Model
         </p>
       </div>
 
@@ -15,33 +15,32 @@ export default function AboutPage() {
         <div>
           <h2 className="text-xl font-bold text-white mb-2">Executive Summary</h2>
           <p>
-            <strong className="text-quantum-300">HQ2CL</strong> is a multi-organ tumor analysis platform engineered to combine
-            state-of-the-art classical computer vision with variational quantum circuits (VQCs). Medical imaging datasets
-            frequently present subtle contrast gradients, micro-calcifications, and high-dimensional correlations where classical
-            architectures risk overfitting or missing nuanced pathological features. By projecting latent feature representations
-            into Hilbert space via parameterized quantum state rotations, HQ2CL investigates quantum computational advantage for clinical diagnostics.
+            <strong className="text-quantum-300">HQ2CL</strong> serves five saved Keras models for image classification across
+            brain, lung, breast, liver, and skin modalities. The brain model combines a Keras ResNet-18 feature extractor with a
+            six-qubit PennyLane circuit; the other four models use Keras CNN architectures.
           </p>
         </div>
 
         <div className="border-t border-white/5" />
 
         <div>
-          <h2 className="text-xl font-bold text-quantum-400 mb-2">Algorithmic Foundation</h2>
+          <h2 className="text-xl font-bold text-quantum-400 mb-2">Model Architecture</h2>
           <p>
-            The core architecture leverages a dual-phase hybrid pipeline built on PyTorch and PennyLane:
+            The backend loads the matching <code className="text-quantum-300">.keras</code> file from
+            <code className="text-quantum-300"> models/&lt;organ&gt;/</code> and runs its saved classification head:
           </p>
           <ul className="list-disc pl-5 mt-2 space-y-1.5 text-slate-400">
             <li>
-              <strong className="text-white">Classical Feature Extraction:</strong> Deep convolutional backbones (pretrained ResNet-18) compress high-resolution clinical scans (224×224) into a 128-dimensional latent vector.
+              <strong className="text-white">Brain:</strong> Keras ResNet-18 features are projected to six angles and processed by a 6-qubit PennyLane layer with three StronglyEntanglingLayers.
             </li>
             <li>
-              <strong className="text-white">Quantum Compression & MLP:</strong> The 128-D embedding is reduced via dense linear layers to a compact 8-dimensional parameter space.
+              <strong className="text-white">Breast and liver:</strong> MobileNetV2-based Keras classifiers with three and five output classes, respectively.
             </li>
             <li>
-              <strong className="text-white">Variational Quantum Circuit (VQC):</strong> Dense AngleEmbedding (RY and RX unitary gates) encodes features across a 4-qubit register. Three layers of StronglyEntanglingLayers create full-rank bipartite entanglement.
+              <strong className="text-white">Lung:</strong> A six-class Keras CNN with convolutional blocks, pooling, and dense classification layers.
             </li>
             <li>
-              <strong className="text-white">Quantum Expectation Measurement:</strong> Expectation values of Pauli-Z operators on all qubits are measured and passed to a linear classification head.
+              <strong className="text-white">Skin:</strong> A Keras ResNet-18 classifier with eleven output classes.
             </li>
           </ul>
         </div>
@@ -56,19 +55,19 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 text-xs font-mono">
             <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5">
               <span className="text-purple-400 font-bold block">1. Brain (MRI)</span>
-              <span>Modality: T1/T2/FLAIR MRI | Binary Detection</span>
+              <span>Modality: MRI | 2-Class Classification</span>
             </div>
             <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5">
-              <span className="text-cyan-400 font-bold block">2. Lung (CT)</span>
-              <span>Modality: High-Res Chest CT | Nodule/Tumor Detection</span>
+              <span className="text-cyan-400 font-bold block">2. Lung (Histopathology)</span>
+              <span>Modality: Lung Histopathology | 6-Class Classification</span>
             </div>
             <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5">
-              <span className="text-pink-400 font-bold block">3. Breast (Mammography)</span>
-              <span>Modality: Digital Mammography | Benign vs. Malignant</span>
+              <span className="text-pink-400 font-bold block">3. Breast (Ultrasound)</span>
+              <span>Modality: Breast Ultrasound | 3-Class Classification</span>
             </div>
             <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5">
               <span className="text-amber-400 font-bold block">4. Liver (CT)</span>
-              <span>Modality: Abdominal CT | 5-Class Lesion Classification</span>
+              <span>Modality: Liver CT | 5-Class Classification</span>
             </div>
             <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5 sm:col-span-2">
               <span className="text-emerald-400 font-bold block">5. Skin (Dermoscopy)</span>
@@ -82,10 +81,9 @@ export default function AboutPage() {
         <div>
           <h2 className="text-xl font-bold text-white mb-2">Clinical Explainability & Reporting</h2>
           <p>
-            Trust and interpretability are paramount in AI healthcare. HQ2CL integrates:
+            The application presents model confidence and class probabilities and can generate a PDF report:
           </p>
           <ul className="list-disc pl-5 mt-2 space-y-1 text-slate-400">
-            <li><strong className="text-white">Grad-CAM:</strong> Gradient-weighted Class Activation Mapping highlighting anatomical regions dictating model outputs.</li>
             <li><strong className="text-white">Differential Class Breakdown:</strong> Softmax probability distributions for multi-class diagnostics.</li>
             <li><strong className="text-white">Automated PDF Documentation:</strong> Generation of professional, downloadable clinical analysis reports with patient scans and timestamps.</li>
           </ul>

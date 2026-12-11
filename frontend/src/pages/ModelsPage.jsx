@@ -81,22 +81,22 @@ export default function ModelsPage() {
                   {organ.id === 'breast' ? (
                     <div>
                       <span className="text-slate-500">Pipeline: </span>
-                      Input (224×224 Ultrasound) → MobileNetV2 Feature Backbone (1280 features) → Dropout (0.2) → Linear Classifier → Softmax (3 Classes)
+                      Input (224×224 RGB Ultrasound) → Rescaling → MobileNetV2 → GlobalAveragePooling2D → Dropout → Softmax (3 Classes)
                     </div>
                   ) : organ.id === 'lung' ? (
                     <div>
                       <span className="text-slate-500">Pipeline: </span>
-                      Input (224×224 CT) → Conv2D (32-64-128-256) → BatchNorm + MaxPool → GlobalAveragePooling2D → Dense(256/128) + Dropout → Softmax (6 Classes)
+                      Input (224×224 RGB Histopathology) → Rescaling → Conv2D (32-64-128-256) → BatchNorm + MaxPool → GlobalAveragePooling2D → Dense + Dropout → Softmax (6 Classes)
                     </div>
-                  ) : organ.framework === 'pytorch' ? (
+                  ) : organ.id === 'brain' ? (
                     <div>
                       <span className="text-slate-500">Pipeline: </span>
-                      Input ({organ.modality}) → ResNet18 Backbone (128 features) → MLP Projection (8) → 4-Qubit Variational Circuit (RY/RX + StronglyEntanglingLayers) → Binary Classifier
+                      Input (224×224 RGB MRI) → Keras ResNet-18 → Dense Feature Projection → 6-Qubit PennyLane Layer (3 StronglyEntanglingLayers) → Softmax (2 Classes)
                     </div>
                   ) : organ.id === 'liver' ? (
                     <div>
                       <span className="text-slate-500">Pipeline: </span>
-                      Input (224×224 CT) → MobileNetV2 Base (ImageNet Pretrained) → GlobalAveragePooling2D → Dense Layer → Softmax (5 Classes)
+                      Input (224×224 RGB CT) → Data Augmentation → Rescaling → MobileNetV2 → GlobalAveragePooling2D → Dense → Softmax (5 Classes)
                     </div>
                   ) : (
                     <div>
@@ -110,14 +110,14 @@ export default function ModelsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
                   <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5 space-y-2">
                     <span className="font-semibold text-slate-300 block uppercase tracking-wider text-[11px]">
-                      {organ.framework === 'pytorch' ? '⚛️ Quantum Circuit Parameters' : '🧠 Neural Network Parameters'}
+                      {organ.id === 'brain' ? '⚛️ Hybrid Model Parameters' : '🧠 Neural Network Parameters'}
                     </span>
-                    {organ.framework === 'pytorch' ? (
+                    {organ.id === 'brain' ? (
                       <ul className="space-y-1 text-slate-400 font-mono">
-                        <li>• Framework: PennyLane + PyTorch</li>
+                        <li>• Framework: TensorFlow / Keras + PennyLane</li>
                         <li>• Device: default.qubit (State-Vector Simulator)</li>
-                        <li>• Qubits: 4 | Encoding: AngleEmbedding (RY, RX)</li>
-                        <li>• Entanglement: 3 StronglyEntanglingLayers (36 params)</li>
+                        <li>• Qubits: 6 | Encoding: AngleEmbedding</li>
+                        <li>• Entanglement: 3 StronglyEntanglingLayers (54 params)</li>
                       </ul>
                     ) : (
                       <ul className="space-y-1 text-slate-400 font-mono">

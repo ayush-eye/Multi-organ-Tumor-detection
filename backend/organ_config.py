@@ -1,12 +1,7 @@
 """
 Centralized Configuration for All Supported Organs in HQ2CL
 ============================================================
-Defines the registry of all five organ modalities:
-  1. Brain  - Hybrid Quantum-Classical (ResNet-18 + 4-qubit VQC)
-  2. Lung   - Classical CNN (6 Histopathology Classes)
-  3. Breast - Hybrid Quantum-Classical (ResNet-18 + 4-qubit VQC)
-  4. Liver  - MobileNetV2 Deep CNN (5 Classes)
-  5. Skin   - 11-Class Deep CNN (Dermoscopy)
+Defines the five modalities and their saved Keras model artifacts.
 """
 
 from pathlib import Path
@@ -16,24 +11,24 @@ ORGAN_REGISTRY = {
         "id": "brain",
         "modality": "MRI",
         "display_name": "Brain Tumor",
-        "available_tasks": ["tumor_detection", "model_comparison", "grad_cam"],
+        "available_tasks": ["tumor_detection"],
         "model_status": "active",
         "classes": ["No Tumor", "Tumor"],
         "anomaly_label": "Brain Tumor",
         "normal_label": "No Tumor",
-        "framework": "pytorch",
-        "architecture_type": "quantum_hybrid",
+        "framework": "tensorflow",
+        "architecture_type": "keras_quantum_hybrid",
         "module": "backend.modules.brain",
-        "checkpoint": "best_hybrid_quantum_brain.pth",
-        "classical_checkpoint": "best_classical_cnn.pth",
-        "model_path_hint": "models/brain/best_hybrid_quantum_brain.pth",
+        "checkpoint": "hq2cl_brain_tumor_final.keras",
+        "input_divisor": 1.0,
+        "model_path_hint": "models/brain/hq2cl_brain_tumor_final.keras",
         "input_shape": (224, 224),
-        "architecture": "Hybrid ResNet-18 + 4-qubit VQC (PennyLane StronglyEntanglingLayers)",
-        "description": "Hybrid quantum-classical binary detection of brain tumors from T1/T2/FLAIR MRI scans.",
+        "architecture": "Keras ResNet-18 + 6-Qubit PennyLane VQC (2 Classes)",
+        "description": "Binary brain tumor classification from MRI using a Keras ResNet-18 feature extractor and a 6-qubit PennyLane circuit.",
     },
     "lung": {
         "id": "lung",
-        "modality": "CT",
+        "modality": "Histopathology",
         "display_name": "Lung Cancer",
         "available_tasks": ["tumor_detection", "multi_class_classification"],
         "model_status": "active",
@@ -51,28 +46,29 @@ ORGAN_REGISTRY = {
         "architecture_type": "keras_cnn",
         "module": "backend.modules.lung",
         "checkpoint": "best_classical_cnn_lung.keras",
+        "input_divisor": 1.0,
         "model_path_hint": "models/lung/best_classical_cnn_lung.keras",
         "input_shape": (224, 224),
-        "architecture": "Custom CNN (Conv 32-64-128-256, GAP, Dense 256/128, Softmax 6 Classes)",
-        "description": "Multi-class classification of lung histopathology into adenocarcinoma, large/small cell carcinoma, squamous cell carcinoma, benign, and normal tissue.",
+        "architecture": "Keras CNN (Conv 32-64-128-256, Softmax 6 Classes)",
+        "description": "Six-class classification of lung histopathology images into adenocarcinoma, large/small cell carcinoma, squamous cell carcinoma, benign, and normal tissue.",
     },
     "breast": {
         "id": "breast",
         "modality": "Ultrasound",
         "display_name": "Breast Tumor",
-        "available_tasks": ["tumor_detection", "multi_class_classification", "grad_cam"],
+        "available_tasks": ["tumor_detection", "multi_class_classification"],
         "model_status": "active",
         "classes": ["Benign", "Malignant", "Normal"],
         "anomaly_label": "Malignant",
         "normal_label": "Normal",
-        "framework": "pytorch",
-        "architecture_type": "mobilenet_v2",
+        "framework": "tensorflow",
+        "architecture_type": "keras_mobilenet_v2",
         "module": "backend.modules.breast",
-        "checkpoint": "BUSI_MobileNetV2_Model.pth",
-        "classical_checkpoint": "BUSI_MobileNetV2_Model.pth",
-        "model_path_hint": "models/breast/BUSI_MobileNetV2_Model.pth",
+        "checkpoint": "BUSI_MobileNetV2_Model.keras",
+        "input_divisor": 1.0,
+        "model_path_hint": "models/breast/BUSI_MobileNetV2_Model.keras",
         "input_shape": (224, 224),
-        "architecture": "MobileNetV2 Deep CNN (BUSI Ultrasound Pretrained)",
+        "architecture": "Keras MobileNetV2 (BUSI Ultrasound, 3 Classes)",
         "description": "Classification of breast lesions into Benign, Malignant, or Normal from ultrasound imaging using MobileNetV2.",
     },
     "liver": {
@@ -94,6 +90,7 @@ ORGAN_REGISTRY = {
         "architecture_type": "keras_mobilenet_v2",
         "module": "backend.modules.liver",
         "checkpoint": "mobilenetv2_liver_final.keras",
+        "input_divisor": 1.0,
         "model_path_hint": "models/liver/mobilenetv2_liver_final.keras",
         "input_shape": (224, 224),
         "architecture": "MobileNetV2 Transfer Learning with GlobalAveragePooling2D & Dense Classification (5 Classes)",
@@ -124,6 +121,7 @@ ORGAN_REGISTRY = {
         "architecture_type": "keras_resnet18",
         "module": "backend.modules.skin",
         "checkpoint": "skin_disease_ResNet18_11_classes.keras",
+        "input_divisor": 255.0,
         "model_path_hint": "models/skin/skin_disease_ResNet18_11_classes.keras",
         "input_shape": (224, 224),
         "architecture": "ResNet-18 Deep CNN (11 Pathological Classes)",

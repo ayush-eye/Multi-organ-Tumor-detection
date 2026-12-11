@@ -153,10 +153,10 @@ export default function ResultCard({
         </div>
         <div className="metric-card">
           <span className="text-[11px] text-slate-400 uppercase tracking-wide">
-            Decision Threshold
+            Class Selection
           </span>
           <span className="text-base font-bold font-mono text-slate-300">
-            50.00%
+            {hasMultiClass ? 'Highest probability' : '50% threshold'}
           </span>
         </div>
         <div className="metric-card col-span-2 sm:col-span-1">
@@ -164,7 +164,7 @@ export default function ResultCard({
             Framework
           </span>
           <span className="text-base font-bold font-mono text-quantum-400">
-            {result.framework === 'tensorflow' ? 'TensorFlow / Keras' : organId === 'breast' ? 'PyTorch CNN' : 'PyTorch + PennyLane'}
+            {organId === 'brain' ? 'TensorFlow / Keras + PennyLane' : 'TensorFlow / Keras'}
           </span>
         </div>
       </div>

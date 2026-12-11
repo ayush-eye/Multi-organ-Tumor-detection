@@ -2,7 +2,21 @@
  * LoadingAnimation
  * Full-screen scanning animation shown while the model runs inference.
  */
-export default function LoadingAnimation() {
+export default function LoadingAnimation({ organId }) {
+  const usesQuantumLayer = organId === 'brain';
+  const stages = usesQuantumLayer
+    ? [
+        'Preprocessing MRI image...',
+        'Extracting Keras CNN features...',
+        'Running six-qubit PennyLane layer...',
+        'Computing prediction...',
+      ]
+    : [
+        'Preprocessing uploaded image...',
+        'Running the saved Keras model...',
+        'Computing class probabilities...',
+      ];
+
   return (
     <div
       id="loading-overlay"
@@ -32,7 +46,7 @@ export default function LoadingAnimation() {
         </div>
 
         {/* Orbiting qubits */}
-        {[0, 1, 2, 3].map(i => (
+        {(usesQuantumLayer ? [0, 1, 2, 3, 4, 5] : []).map(i => (
           <div
             key={i}
             className="absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-quantum-500
@@ -53,7 +67,9 @@ export default function LoadingAnimation() {
         Analyzing Medical Scan...
       </h2>
       <p className="text-slate-400 text-sm text-center max-w-xs px-4">
-        Running quantum feature extraction through variational circuit...
+        {usesQuantumLayer
+          ? 'Running the brain classifier and PennyLane layer...'
+          : 'Running the saved TensorFlow / Keras classifier...'}
       </p>
 
       {/* Progress dots */}
@@ -69,19 +85,14 @@ export default function LoadingAnimation() {
 
       {/* Stage labels */}
       <div className="mt-8 space-y-1 text-xs text-slate-600 font-mono text-center">
-        {[
-          '⬡ Preprocessing MRI image...',
-          '⬡ Extracting CNN features...',
-          '⚛ Running quantum circuit...',
-          '⬡ Computing prediction...',
-        ].map((label, i) => (
+        {stages.map((label, i) => (
           <div
             key={i}
             className="animate-fade-in"
             style={{ animationDelay: `${i * 0.4}s`, opacity: 0,
                      animationFillMode: 'forwards' }}
           >
-            {label}
+            ⬡ {label}
           </div>
         ))}
       </div>

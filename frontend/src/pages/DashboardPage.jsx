@@ -32,7 +32,7 @@ const DashboardPage = () => {
 
   const readyCount = modelStatuses
     ? Object.values(modelStatuses).filter((m) => m.available).length
-    : 3; // Brain, Liver, Skin are present on disk
+    : 5;
 
   return (
     <div className="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-12">
@@ -41,19 +41,19 @@ const DashboardPage = () => {
       <div className="text-center space-y-5 pt-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-quantum-500/10 border border-quantum-500/25 text-xs font-mono text-quantum-400">
           <span className="w-2 h-2 rounded-full bg-quantum-400 animate-pulse"></span>
-          HQ2CL Medical Quantum-Classical System v1.0
+          HQ2CL Multi-Organ Keras System v1.0
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight">
-          Hybrid Quantum-Classical <br />
+          Multi-Organ Deep Learning <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-quantum-400 via-quantum-300 to-quantum-purple">
             Multi-Organ Tumor Analysis
           </span>
         </h1>
 
         <p className="max-w-3xl mx-auto text-base sm:text-lg text-slate-400 leading-relaxed">
-          An advanced diagnostic imaging platform integrating deep convolutional neural networks with
-          PennyLane parameterized quantum circuits (VQC) across 5 organ modalities for enhanced pathological pattern recognition.
+          An imaging platform using the five saved Keras models for brain, lung, breast, liver, and skin classification.
+          The brain model also includes a PennyLane variational quantum circuit.
         </p>
       </div>
 
@@ -81,7 +81,7 @@ const DashboardPage = () => {
           <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Compute Hardware</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-bold text-quantum-300">{systemInfo.device}</span>
-            <span className="text-xs text-slate-500 font-mono">PennyLane Qubit VQC</span>
+            <span className="text-xs text-slate-500 font-mono">TensorFlow / Keras</span>
           </div>
         </div>
 
@@ -106,7 +106,7 @@ const DashboardPage = () => {
               Select Diagnostic Modality
             </h2>
             <p className="text-sm text-slate-400 mt-1">
-              Choose an organ system to upload scan imagery and run quantum-classical or deep CNN inference.
+              Choose an organ system to upload an image and run its saved classification model.
             </p>
           </div>
 
@@ -127,18 +127,18 @@ const DashboardPage = () => {
               ⚛️
             </div>
             <div>
-              <h3 className="font-bold text-lg text-white">Hybrid Quantum Architecture</h3>
-              <p className="text-xs text-slate-400">ResNet-18 Classical Backbone + 4-Qubit Variational Quantum Circuit</p>
+              <h3 className="font-bold text-lg text-white">Brain Hybrid Model</h3>
+              <p className="text-xs text-slate-400">Keras ResNet-18 + 6-Qubit PennyLane Circuit</p>
             </div>
           </div>
           <p className="text-sm text-slate-400 leading-relaxed">
-            HQ2CL compresses 128-dimensional deep feature maps extracted by residual convolutional networks into a 4-qubit quantum state space.
-            AngleEmbedding (RY/RX rotations) and StronglyEntanglingLayers provide quantum advantage in mapping non-linear decision boundaries.
+            The brain model projects MRI features through dense layers, encodes them across six qubits, and uses three
+            StronglyEntanglingLayers before producing a two-class softmax output. The other organ models use Keras CNN architectures.
           </p>
           <div className="pt-2 flex flex-wrap gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">AngleEmbedding</span>
+            <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">6 Qubits</span>
             <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">StronglyEntanglingLayers</span>
-            <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">Grad-CAM Explainability</span>
+            <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">Per-Class Probabilities</span>
             <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-slate-300">Automated PDF Reporting</span>
           </div>
         </div>
@@ -149,12 +149,13 @@ const DashboardPage = () => {
               📂
             </div>
             <div>
-              <h3 className="font-bold text-lg text-white">Automated Checkpoint Integration</h3>
-              <p className="text-xs text-slate-400">Hot-plug new model weights with zero code modifications</p>
+              <h3 className="font-bold text-lg text-white">Model Registry</h3>
+              <p className="text-xs text-slate-400">Five Keras model files registered under models/&lt;organ&gt;/</p>
             </div>
           </div>
           <p className="text-sm text-slate-400 leading-relaxed">
-            All five prediction pipelines are pre-wired. Place trained weights under <code className="text-quantum-300">models/&lt;organ&gt;/</code> or <code className="text-quantum-300">checkpoints/</code> and the system detects them on the next request without restarting.
+            The backend loads each organ's configured <code className="text-quantum-300">.keras</code> file on first use and reports
+            its availability from the live model registry.
           </p>
           <div className="pt-2">
             <button

@@ -43,8 +43,8 @@ function App() {
       {/* Footer */}
       <footer className="border-t border-quantum-500/10 py-6 text-center text-xs text-slate-600">
         <span className="font-display">
-          ⚛️ HQ2CL &nbsp;·&nbsp; Hybrid Quantum-Classical Multi-Organ Tumor Detection &nbsp;·&nbsp;
-          Powered by PyTorch &amp; PennyLane &amp; TensorFlow
+          ⚛️ HQ2CL &nbsp;·&nbsp; Keras Multi-Organ Image Classification &nbsp;·&nbsp;
+          Brain model includes PennyLane
         </span>
       </footer>
     </div>

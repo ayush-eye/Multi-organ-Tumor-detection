@@ -16,7 +16,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -26,18 +26,36 @@ wheels/
 .installed.cfg
 *.egg
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
 .coverage
+.coverage.*
 htmlcov/
+.venv/
+
+# Environment files (keep the example template)
 .env
+.env.*
+!.env.example
 
 # Node
 node_modules/
 npm-debug.log
 yarn-error.log
+pnpm-debug.log
+.pnpm-store/
 
-# IDEs
+# IDEs / editors
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+
+# Agent / tooling state
+.trae/
+.kilo/
 
 # Project-specific
 /cache/*
@@ -51,8 +69,38 @@ yarn-error.log
 /models/*
 !/models/.gitkeep
 
-# Ignore temporary files
+# Model weights (never commit large binaries)
+*.keras
+*.h5
+*.hdf5
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.tflite
+*.safetensors
+
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
 *_tmp.png
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Scratch
+/scratch/
 
 # Ignore frontend build output
 /frontend/dist/
+/frontend/.vite/

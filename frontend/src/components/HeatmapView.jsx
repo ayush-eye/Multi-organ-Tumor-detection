@@ -2,12 +2,12 @@ import { useState } from 'react';
 
 /**
  * HeatmapView
- * Displays the original medical scan alongside the Grad-CAM activation heatmap.
+ * Displays the uploaded scan and an optional Grad-CAM activation heatmap.
  *
  * Props:
  *   originalSrc  string  — data URI or URL of original preprocessed scan
  *   heatmapSrc   string  — base64 data URI of Grad-CAM PNG from backend (optional)
- *   modality     string  — 'MRI' | 'CT' | 'Mammography' | 'Dermoscopy'
+ *   modality     string  — imaging modality label
  */
 export default function HeatmapView({ originalSrc, heatmapSrc, modality = 'Scan' }) {
   const [showHeatmap, setShowHeatmap] = useState(Boolean(heatmapSrc));
@@ -20,12 +20,12 @@ export default function HeatmapView({ originalSrc, heatmapSrc, modality = 'Scan'
       <div className="flex items-center justify-between">
         <div>
           <span className="text-sm font-semibold text-slate-200 block">
-            Visual Explainability (Grad-CAM)
+            {heatmapSrc ? 'Visual Explainability (Grad-CAM)' : 'Uploaded Image'}
           </span>
           <span className="text-xs text-slate-500">
             {heatmapSrc
               ? 'Feature activation overlay highlighting diagnostic regions of interest'
-              : `Input ${modality} visualization`}
+              : `Grad-CAM is unavailable for this saved Keras model; showing the uploaded ${modality} image.`}
           </span>
         </div>
 
@@ -56,7 +56,7 @@ export default function HeatmapView({ originalSrc, heatmapSrc, modality = 'Scan'
           </div>
         ) : (
           <span className="text-[11px] text-slate-500 bg-white/5 border border-white/10 px-2.5 py-1 rounded-md font-mono">
-            Direct Feature Mapping
+            No Heatmap Available
           </span>
         )}
       </div>
@@ -95,12 +95,12 @@ export default function HeatmapView({ originalSrc, heatmapSrc, modality = 'Scan'
       {/* Interpretation helper */}
       {heatmapSrc && showHeatmap ? (
         <p className="text-xs text-slate-500 text-center flex items-center justify-center gap-2">
-          <span>🔴 Warm regions (Red/Yellow) = High weight in quantum-classical decision</span>
+          <span>Warm regions (Red/Yellow) indicate areas contributing to the model output.</span>
         </p>
       ) : !heatmapSrc ? (
         <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5 text-[11px] text-slate-500 flex items-center gap-2">
           <span>ℹ️</span>
-          <span>Grad-CAM gradient backpropagation is generated for PyTorch convolutional backbones. TensorFlow inference runs via optimized layer-wise extraction.</span>
+          <span>The current saved Keras model does not return an activation heatmap.</span>
         </div>
       ) : null}
     </div>
